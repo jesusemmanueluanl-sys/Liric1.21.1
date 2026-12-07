@@ -2,7 +2,6 @@ name: build
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -10,6 +9,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Descomprimir el zip
+        run: |
+          mkdir -p /tmp/proyecto
+          for z in ./*.zip; do unzip -q "$z" -d /tmp/proyecto; done
+          DIR=$(dirname "$(find /tmp/proyecto -name settings.gradle | head -n 1)")
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+          echo "Proyecto en: $DIR"
 
       - uses: actions/setup-java@v4
         with:
@@ -21,11 +28,13 @@ jobs:
           gradle-version: 8.10.2
 
       - name: Build
-        run: gradle build --no-daemon
+        run: |
+          cd "$PROJECT_DIR"
+          gradle build --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: lyricsbridge-1.21.1
           path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+            ${{ env.PROJECT_DIR }}/build/libs/*.jar
+            !${{ env.PROJECT_DIR }}/build/libs/*-sources.jar
